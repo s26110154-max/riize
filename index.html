@@ -8,7 +8,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600&family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
     <style>
         /* ==========================================
-           1. 全局變數與基礎設定 (Macaron Theme)
+1. 全局變數與基礎設定 (Macaron Theme)
            ========================================== */
         :root {
             --bg-gradient: linear-gradient(135deg, #ffecd2 0%, #fcb69f 30%, #ff9a9e 60%, #fecfef 100%);
@@ -90,7 +90,7 @@
         }
 
         /* ==========================================
-           2. 個人資訊區域 (Header / Profile)
+2. 個人資訊區域 (Header / Profile)
            ========================================== */
         .profile-section {
             margin-bottom: 35px;
@@ -150,7 +150,7 @@
         }
 
         /* ==========================================
-           3. 網格卡片區域 (Grid Layout)
+3. 網格卡片區域 (Grid Layout)
            ========================================== */
         .portfolio-grid {
             display: grid;
@@ -196,7 +196,7 @@
         }
 
         /* ==========================================
-           4. 解鎖狀態 (Unlocked Cards)
+4. 解鎖狀態 (Unlocked Cards)
            ========================================== */
         .card.unlocked {
             cursor: pointer;
@@ -228,7 +228,7 @@
         }
 
         /* ==========================================
-           5. 未解鎖狀態 (Locked Cards)
+5. 未解鎖狀態 (Locked Cards)
            ========================================== */
         .card.locked {
             background: var(--locked-bg);
@@ -292,7 +292,7 @@
         }
 
         /* ==========================================
-           6. 響應式斷點設計 (Responsive RWD)
+6. 響應式斷點設計 (Responsive RWD)
            ========================================== */
         /* 平板尺寸 (900px 以下) -> 改為 3 欄 */
         @media (max-width: 900px) {
@@ -386,12 +386,13 @@
                 <span class="card-title">Week 6<br>投票器</span>
             </a>
 
-            <!-- 按鈕 7 - 16: 未解鎖灰色關卡 -->
-            <div class="card locked">
-                <span class="card-lock-icon">🔒</span>
-                <span class="card-title">Week 7</span>
-            </div>
+            <!-- 按鈕 7: 已解鎖 -->
+            <a href="w7/index.html" class="card unlocked">
+                <span class="badge-unlocked">✨ 已解鎖</span>
+                <span class="card-title">Week 7<br>好友自拍足跡地圖</span>
+            </a>
 
+            <!-- 按鈕 8 - 16: 未解鎖灰色關卡 -->
             <div class="card locked">
                 <span class="card-lock-icon">🔒</span>
                 <span class="card-title">Week 8</span>

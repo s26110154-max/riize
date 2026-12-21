@@ -4,7 +4,6 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>手搖飲點餐記憶大挑戰（含時間調整＋連線雙人房）</title>
-<!-- PeerJS CDN：讓純前端網頁在 CodePen / GitHub Pages 也能跨裝置連線 -->
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <style>
 :root {
@@ -105,17 +104,8 @@ gap: 8px;
 flex-wrap: wrap;
 }
 
-.time-label {
-font-size: 0.86rem;
-font-weight: 700;
-color: #9f4668;
-}
-
-.time-stepper {
-display: inline-flex;
-align-items: center;
-gap: 6px;
-}
+.time-label { font-size: 0.86rem; font-weight: 700; color: #9f4668; }
+.time-stepper { display: inline-flex; align-items: center; gap: 6px; }
 
 .time-btn {
 width: 32px;
@@ -134,14 +124,7 @@ justify-content: center;
 
 .time-btn:hover { background: #ffe4ec; }
 .time-btn:disabled { opacity: 0.45; cursor: not-allowed; }
-
-.time-val {
-min-width: 44px;
-text-align: center;
-font-weight: 800;
-font-size: 0.92rem;
-color: #c24d78;
-}
+.time-val { min-width: 44px; text-align: center; font-weight: 800; font-size: 0.92rem; color: #c24d78; }
 
 .room-panel {
 background: var(--soft);
@@ -152,12 +135,7 @@ margin-top: 12px;
 text-align: left;
 }
 
-.room-row {
-display: flex;
-gap: 8px;
-margin-top: 8px;
-flex-wrap: wrap;
-}
+.room-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
 
 .room-input {
 flex: 1;
@@ -194,12 +172,7 @@ margin-right: 6px;
 }
 .status-dot.ok { background: var(--mint); }
 
-.players-hud {
-display: grid;
-grid-template-columns: 1fr 1fr;
-gap: 12px;
-}
-
+.players-hud { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
 .players-hud.single { grid-template-columns: 1fr; }
 
 .player-box {
@@ -227,12 +200,7 @@ color: #c24d78;
 margin-bottom: 6px;
 }
 
-.player-metrics {
-display: flex;
-justify-content: space-between;
-font-size: 0.9rem;
-}
-
+.player-metrics { display: flex; justify-content: space-between; font-size: 0.9rem; }
 .stage-box { text-align: center; padding: 12px 6px; }
 
 .turn-pill {
@@ -313,7 +281,7 @@ transform: translateY(-1px);
 box-shadow: 0 4px 10px rgba(244, 143, 177, 0.35);
 }
 
-.btn-primary, .btn-secondary {
+.btn-primary {
 width: 100%;
 padding: 13px 16px;
 border-radius: 14px;
@@ -321,13 +289,12 @@ border: none;
 font-size: 1rem;
 font-weight: 800;
 cursor: pointer;
+background: var(--primary);
+color: #fff;
 transition: transform 0.1s ease, background 0.2s ease;
 }
 
-.btn-primary { background: var(--primary); color: #fff; }
 .btn-primary:hover { background: var(--primary-hover); }
-.btn-secondary { background: #fce4ec; color: #a14c6c; }
-.btn-secondary:hover { background: #f8bbd0; }
 .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
 
 .feedback {
@@ -355,7 +322,7 @@ font-size: 0.95rem;
 <div class="header">
 <div>
 <h1>🧋 手搖飲點餐記憶大挑戰</h1>
-<p class="sub">最高分：<strong id="bestEl">0</strong> ｜ 支援單人、同機雙人、網址連線雙人房</p>
+<p class="sub">最高分：<strong id="bestEl">0</strong> ｜ <span id="roleTag">尚未進房</span></p>
 </div>
 <div class="mode-switch">
 <button type="button" class="mode-btn active" id="mode1Btn">1P 單人</button>
@@ -364,27 +331,25 @@ font-size: 0.95rem;
 </div>
 </div>
 
-<!-- 時間調整按鈕區 -->
 <div class="time-controls">
 <div class="time-box">
 <span class="time-label">⏱️ 記憶秒數</span>
 <div class="time-stepper">
-<button type="button" class="time-btn" id="memoMinusBtn" aria-label="減少記憶時間">－</button>
+<button type="button" class="time-btn" id="memoMinusBtn">－</button>
 <span class="time-val" id="memoSecVal">4s</span>
-<button type="button" class="time-btn" id="memoPlusBtn" aria-label="增加記憶時間">＋</button>
+<button type="button" class="time-btn" id="memoPlusBtn">＋</button>
 </div>
 </div>
 <div class="time-box">
 <span class="time-label">⌛ 作答秒數</span>
 <div class="time-stepper">
-<button type="button" class="time-btn" id="ansMinusBtn" aria-label="減少作答時間">－</button>
+<button type="button" class="time-btn" id="ansMinusBtn">－</button>
 <span class="time-val" id="ansSecVal">10s</span>
-<button type="button" class="time-btn" id="ansPlusBtn" aria-label="增加作答時間">＋</button>
+<button type="button" class="time-btn" id="ansPlusBtn">＋</button>
 </div>
 </div>
 </div>
 
-<!-- 連線房間控制區（只有在連線雙人房模式顯示） -->
 <div id="roomPanel" class="room-panel hidden">
 <div style="font-size:0.9rem; font-weight:800; color:#c24d78;">
 <span class="status-dot" id="connDot"></span>
@@ -406,7 +371,7 @@ font-size: 0.95rem;
 <h2 style="margin: 6px 0; color: #c24d78;" id="welcomeTitle">準備好接單了嗎？</h2>
 <p class="sub" style="margin-bottom: 18px; line-height: 1.65;" id="welcomeDesc">
 記住快閃訂單的<strong>「飲品、甜度、冰塊、加料」</strong>並出杯。<br/>
-上方可隨時調整<strong>記憶秒數（2～8s）</strong>與<strong>作答秒數（5～20s）</strong>！
+切換到「🌐 連線雙人房」即可產生網址，另一位玩家點開就是<strong>玩家 2</strong>！
 </p>
 <div style="display:grid; gap:10px;">
 <button class="btn-primary" id="createRoomBtn" style="display:none;">🏠 建立連線房間並產生網址</button>
@@ -473,7 +438,7 @@ const DRINKS = ["珍珠奶茶", "四季春青茶", "多多綠茶", "黑糖鮮奶
 const SUGARS = ["正常糖", "半糖", "微糖", "無糖"];
 const ICES = ["正常冰", "少冰", "微冰", "去冰"];
 const TOPPINGS = ["不加料", "加波霸", "加椰果", "加布丁"];
-const BEST_KEY = "boba_memory_best_score_v4";
+const BEST_KEY = "boba_memory_best_score_v5";
 
 let mode = "single"; // "single" | "local2" | "online"
 let players = [];
@@ -484,15 +449,13 @@ let currentOrder = null;
 let selected = { drink: "", sugar: "", ice: "", topping: "" };
 let timerId = null;
 
-// 可調時間設定（秒）
 let memoSeconds = 4;
 let answerSeconds = 10;
 
-// 連線狀態（PeerJS）
 let peer = null;
 let conn = null;
 let isHost = false;
-let myPlayerIdx = 0;
+let myPlayerIdx = 0; // 房主=0 (玩家1), 點連結進來的訪客=1 (玩家2)
 let roomId = "";
 
 let audioCtx = null;
@@ -523,6 +486,13 @@ playBeep(240, 0.18, "sawtooth", 0.06);
 setTimeout(() => playBeep(190, 0.25, "sawtooth", 0.06), 140);
 }
 
+function updateRoleTag() {
+const el = document.getElementById("roleTag");
+if (mode === "single") el.textContent = "單人模式";
+else if (mode === "local2") el.textContent = "同機雙人模式";
+else el.textContent = isHost ? "你是：🩷 玩家 1（房主）" : "你是：🩵 玩家 2（訪客）";
+}
+
 function renderTimeUI() {
 document.getElementById("memoSecVal").textContent = memoSeconds + "s";
 document.getElementById("ansSecVal").textContent = answerSeconds + "s";
@@ -535,16 +505,11 @@ document.getElementById("ansPlusBtn").disabled = locked || answerSeconds >= 20;
 
 function adjustTime(kind, delta) {
 if (mode === "online" && !isHost) return;
-if (kind === "memo") {
-memoSeconds = Math.min(8, Math.max(2, memoSeconds + delta));
-} else {
-answerSeconds = Math.min(20, Math.max(5, answerSeconds + delta));
-}
+if (kind === "memo") memoSeconds = Math.min(8, Math.max(2, memoSeconds + delta));
+else answerSeconds = Math.min(20, Math.max(5, answerSeconds + delta));
 playBeep(580, 0.05, "sine", 0.05);
 renderTimeUI();
-if (mode === "online") {
-sendMsg({ type: "SYNC_TIME", memoSeconds, answerSeconds });
-}
+if (mode === "online") sendMsg({ type: "SYNC_TIME", memoSeconds, answerSeconds });
 }
 
 function buildRoomUrl(id) {
@@ -579,10 +544,11 @@ if (!players.length) initPlayers();
 hud.innerHTML = players.map((p, idx) => {
 const isActive = idx === currentPlayerIdx && p.lives > 0;
 const isElim = p.lives <= 0;
+const meMark = (mode === "online" && idx === myPlayerIdx) ? "（你）" : "";
 return `
 <div class="player-box ${isActive ? "active" : ""} ${isElim ? "eliminated" : ""}">
 <div class="player-top">
-<span>${idx === 0 ? "🩷" : "🩵"} ${p.name}</span>
+<span>${idx === 0 ? "🩷" : "🩵"} ${p.name}${meMark}</span>
 <span>${isElim ? "已出局" : (isActive ? "作答中" : "等待中")}</span>
 </div>
 <div class="player-metrics">
@@ -667,13 +633,15 @@ function applyRoundStart(data) {
 round = data.round;
 currentOrder = data.order;
 currentPlayerIdx = data.currentPlayerIdx;
+players = data.players || players;
 memoSeconds = data.memoSeconds;
 answerSeconds = data.answerSeconds;
 renderTimeUI();
 selected = { drink: "", sugar: "", ice: "", topping: "" };
 
 const activePlayer = players[currentPlayerIdx];
-const turnText = `${activePlayer.name} 回合`;
+const isMe = mode === "online" && currentPlayerIdx === myPlayerIdx;
+const turnText = `${activePlayer.name} 回合${isMe ? "（輪到你！）" : ""}`;
 document.getElementById("memoTurnBadge").textContent = turnText;
 document.getElementById("ansTurnBadge").textContent = turnText;
 document.getElementById("roundEl").textContent = round;
@@ -719,6 +687,7 @@ type: "START_ROUND",
 round,
 order,
 currentPlayerIdx,
+players,
 memoSeconds,
 answerSeconds
 };
@@ -749,7 +718,7 @@ renderHUD();
 const nextBtn = document.getElementById("nextBtn");
 if (mode === "online" && !isHost) {
 nextBtn.disabled = true;
-nextBtn.textContent = "等待房主開始下一回合...";
+nextBtn.textContent = "等待玩家 1（房主）開始下一回合...";
 } else {
 nextBtn.disabled = false;
 nextBtn.textContent = "➡️ 下一位接單";
@@ -801,6 +770,15 @@ else if (p2.score > p1.score) titleEl.textContent = `🏆 ${p2.name} 拿下最�
 else titleEl.textContent = "🤝 平手！兩位都是搖茶高手！";
 summaryEl.innerHTML = `${p1.name}：<strong>${p1.score}</strong> 分 ｜ ${p2.name}：<strong>${p2.score}</strong> 分`;
 }
+
+const restartBtn = document.getElementById("restartBtn");
+if (mode === "online" && !isHost) {
+restartBtn.disabled = true;
+restartBtn.textContent = "等待房主重開一局...";
+} else {
+restartBtn.disabled = false;
+restartBtn.textContent = "🔄 再戰一局";
+}
 showScreen("gameOverScreen");
 }
 
@@ -819,14 +797,22 @@ startRoundHost();
 function setupConnectionEvents(c) {
 conn = c;
 conn.on("open", () => {
-setConnUI("已連線！雙方都在同一個房間 🎉", true);
+setConnUI("已連線！玩家 1 與玩家 2 都在同一個房間 🎉", true);
 if (isHost) {
 document.getElementById("startBtn").disabled = false;
-sendMsg({ type: "SYNC_TIME", memoSeconds, answerSeconds });
+sendMsg({ type: "SYNC_LOBBY", memoSeconds, answerSeconds, players });
 }
 });
 conn.on("data", data => {
-if (data.type === "SYNC_TIME") {
+if (data.type === "SYNC_LOBBY") {
+memoSeconds = data.memoSeconds;
+answerSeconds = data.answerSeconds;
+players = data.players;
+renderTimeUI();
+renderHUD();
+document.getElementById("welcomeTitle").textContent = "已進入房間（你是玩家 2）！";
+document.getElementById("welcomeDesc").innerHTML = "等待 <strong>玩家 1（房主）</strong> 按下「開始營業」...";
+} else if (data.type === "SYNC_TIME") {
 memoSeconds = data.memoSeconds;
 answerSeconds = data.answerSeconds;
 renderTimeUI();
@@ -834,14 +820,16 @@ renderTimeUI();
 else if (data.type === "ROUND_RESULT") applyResult(data);
 else if (data.type === "GAME_OVER") finishGame(data.players);
 });
-conn.on("close", () => {
-setConnUI("對方已離開房間", false);
-});
+conn.on("close", () => setConnUI("對方已離開房間", false));
 }
 
 function createOnlineRoom() {
 isHost = true;
 myPlayerIdx = 0;
+updateRoleTag();
+initPlayers();
+renderHUD();
+
 const code = "boba-" + Math.random().toString(36).slice(2, 7);
 roomId = code;
 setConnUI("正在建立房間...", false);
@@ -850,30 +838,38 @@ peer = new Peer(code);
 peer.on("open", id => {
 const shareUrl = buildRoomUrl(id);
 document.getElementById("shareUrlInput").value = shareUrl;
-setConnUI("房間已建立！請複製網址傳給朋友，等待加入...", false);
+setConnUI("房間已建立！請複製網址給朋友（對方會成為玩家 2）", false);
 document.getElementById("createRoomBtn").style.display = "none";
 document.getElementById("startBtn").style.display = "block";
 document.getElementById("startBtn").disabled = true;
+document.getElementById("startBtn").textContent = "等待玩家 2 加入...";
 });
-peer.on("connection", c => setupConnectionEvents(c));
+peer.on("connection", c => {
+setupConnectionEvents(c);
+document.getElementById("startBtn").textContent = "🚀 開始營業";
+});
 peer.on("error", err => setConnUI("連線錯誤：" + err.type, false));
 }
 
 function joinOnlineRoom(targetId) {
 mode = "online";
 isHost = false;
-myPlayerIdx = 1;
+myPlayerIdx = 1; // 強制指定點連結進來的訪客為玩家 2
 roomId = targetId;
 
+updateRoleTag();
 document.getElementById("mode1Btn").classList.remove("active");
 document.getElementById("mode2Btn").classList.remove("active");
 document.getElementById("modeOnlineBtn").classList.add("active");
 document.getElementById("roomPanel").classList.remove("hidden");
 document.getElementById("shareUrlInput").value = window.location.href;
 document.getElementById("createRoomBtn").style.display = "none";
+document.getElementById("startBtn").style.display = "block";
 document.getElementById("startBtn").disabled = true;
-document.getElementById("startBtn").textContent = "等待房主開始遊戲...";
-setConnUI("正在加入房間 " + targetId + " ...", false);
+document.getElementById("startBtn").textContent = "等待玩家 1（房主）開始...";
+document.getElementById("welcomeTitle").textContent = "歡迎加入！你是玩家 2";
+document.getElementById("welcomeDesc").innerHTML = "正在與房間連線，連線成功後等待房主開局。";
+setConnUI("正在以「玩家 2」加入房間 " + targetId + " ...", false);
 
 initPlayers();
 renderHUD();
@@ -890,6 +886,12 @@ peer.on("error", () => setConnUI("無法加入房間（請確認房主仍在線�
 function setMode(newMode) {
 clearTimer();
 mode = newMode;
+if (mode !== "online") {
+isHost = false;
+myPlayerIdx = 0;
+}
+updateRoleTag();
+
 document.getElementById("mode1Btn").classList.toggle("active", mode === "single");
 document.getElementById("mode2Btn").classList.toggle("active", mode === "local2");
 document.getElementById("modeOnlineBtn").classList.toggle("active", mode === "online");
@@ -915,15 +917,17 @@ document.getElementById("ansPlusBtn").addEventListener("click", () => adjustTime
 document.getElementById("copyUrlBtn").addEventListener("click", async () => {
 const input = document.getElementById("shareUrlInput");
 if (!input.value) return;
+const tip = document.getElementById("copyTip");
 try {
 await navigator.clipboard.writeText(input.value);
+tip.textContent = "✅ 已複製網址！傳給朋友點開就會成為玩家 2 進房。";
 } catch {
+input.focus();
 input.select();
 document.execCommand("copy");
+tip.textContent = "📋 已幫你選取網址，若手機未自動複製請長按複製。";
 }
-const tip = document.getElementById("copyTip");
-tip.textContent = "✅ 已複製網址！傳給朋友點開就會自動進房。";
-setTimeout(() => (tip.textContent = ""), 3000);
+setTimeout(() => (tip.textContent = ""), 3500);
 });
 
 document.getElementById("mode1Btn").addEventListener("click", () => setMode("single"));
@@ -931,6 +935,7 @@ document.getElementById("mode2Btn").addEventListener("click", () => setMode("loc
 document.getElementById("modeOnlineBtn").addEventListener("click", () => setMode("online"));
 document.getElementById("createRoomBtn").addEventListener("click", createOnlineRoom);
 document.getElementById("startBtn").addEventListener("click", () => {
+if (mode === "online" && !isHost) return;
 clearTimer();
 initPlayers();
 round = 0;
@@ -951,6 +956,7 @@ const roomFromUrl = params.get("room");
 if (roomFromUrl) {
 joinOnlineRoom(roomFromUrl);
 } else {
+updateRoleTag();
 initPlayers();
 renderHUD();
 renderTimeUI();

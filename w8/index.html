@@ -1,0 +1,960 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>手搖飲點餐記憶大挑戰（含時間調整＋連線雙人房）</title>
+<!-- PeerJS CDN：讓純前端網頁在 CodePen / GitHub Pages 也能跨裝置連線 -->
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+:root {
+--bg-start: #ffe4ec;
+--bg-end: #fff3f7;
+--card: #fffafd;
+--text: #5b3b49;
+--muted: #9c7a89;
+--primary: #f48fb1;
+--primary-hover: #ec749c;
+--mint: #4db6ac;
+--mint-bg: #e6f6f4;
+--danger: #e57399;
+--danger-bg: #ffedf2;
+--border: #f8cddc;
+--soft: #fff0f5;
+}
+
+* { box-sizing: border-box; }
+body {
+margin: 0;
+font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans TC", sans-serif;
+background: linear-gradient(135deg, var(--bg-start) 0%, var(--bg-end) 100%);
+background-attachment: fixed;
+color: var(--text);
+padding: 20px 14px 48px;
+min-height: 100vh;
+}
+
+.app {
+max-width: 740px;
+margin: 0 auto;
+display: grid;
+gap: 16px;
+}
+
+.card {
+background: var(--card);
+border: 1px solid var(--border);
+border-radius: 22px;
+padding: 20px;
+box-shadow: 0 8px 20px rgba(244, 143, 177, 0.14);
+}
+
+.header {
+display: flex;
+justify-content: space-between;
+align-items: center;
+flex-wrap: wrap;
+gap: 12px;
+}
+
+h1 { margin: 0; font-size: 1.45rem; color: #c24d78; }
+.sub { margin: 4px 0 0; font-size: 0.88rem; color: var(--muted); }
+
+.mode-switch {
+display: inline-flex;
+flex-wrap: wrap;
+background: var(--soft);
+border: 1px solid var(--border);
+border-radius: 999px;
+padding: 4px;
+gap: 4px;
+}
+
+.mode-btn {
+border: none;
+background: transparent;
+color: var(--muted);
+padding: 7px 12px;
+border-radius: 999px;
+font-weight: 700;
+font-size: 0.85rem;
+cursor: pointer;
+}
+
+.mode-btn.active {
+background: var(--primary);
+color: #fff;
+}
+
+.time-controls {
+display: grid;
+grid-template-columns: repeat(2, 1fr);
+gap: 10px;
+margin-top: 14px;
+}
+
+.time-box {
+background: var(--soft);
+border: 1px solid var(--border);
+border-radius: 14px;
+padding: 10px 12px;
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 8px;
+flex-wrap: wrap;
+}
+
+.time-label {
+font-size: 0.86rem;
+font-weight: 700;
+color: #9f4668;
+}
+
+.time-stepper {
+display: inline-flex;
+align-items: center;
+gap: 6px;
+}
+
+.time-btn {
+width: 32px;
+height: 32px;
+border-radius: 10px;
+border: 1px solid var(--border);
+background: #ffffff;
+color: #c24d78;
+font-weight: 800;
+font-size: 1rem;
+cursor: pointer;
+display: inline-flex;
+align-items: center;
+justify-content: center;
+}
+
+.time-btn:hover { background: #ffe4ec; }
+.time-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+.time-val {
+min-width: 44px;
+text-align: center;
+font-weight: 800;
+font-size: 0.92rem;
+color: #c24d78;
+}
+
+.room-panel {
+background: var(--soft);
+border: 1px dashed #f48fb1;
+border-radius: 16px;
+padding: 14px;
+margin-top: 12px;
+text-align: left;
+}
+
+.room-row {
+display: flex;
+gap: 8px;
+margin-top: 8px;
+flex-wrap: wrap;
+}
+
+.room-input {
+flex: 1;
+min-width: 180px;
+padding: 9px 12px;
+border-radius: 10px;
+border: 1px solid var(--border);
+font-size: 0.86rem;
+color: var(--text);
+background: #fff;
+}
+
+.btn-copy {
+padding: 9px 14px;
+border-radius: 10px;
+border: none;
+background: #f06292;
+color: #fff;
+font-weight: 800;
+font-size: 0.86rem;
+cursor: pointer;
+white-space: nowrap;
+}
+
+.btn-copy:hover { background: #e91e63; }
+
+.status-dot {
+display: inline-block;
+width: 9px;
+height: 9px;
+border-radius: 50%;
+background: #f5b942;
+margin-right: 6px;
+}
+.status-dot.ok { background: var(--mint); }
+
+.players-hud {
+display: grid;
+grid-template-columns: 1fr 1fr;
+gap: 12px;
+}
+
+.players-hud.single { grid-template-columns: 1fr; }
+
+.player-box {
+background: var(--soft);
+border: 2px solid var(--border);
+border-radius: 16px;
+padding: 12px 14px;
+transition: all 0.2s ease;
+}
+
+.player-box.active {
+border-color: #ec749c;
+background: #ffffff;
+box-shadow: 0 4px 12px rgba(244, 143, 177, 0.25);
+}
+
+.player-box.eliminated { opacity: 0.55; filter: grayscale(60%); }
+
+.player-top {
+display: flex;
+justify-content: space-between;
+align-items: center;
+font-weight: 800;
+color: #c24d78;
+margin-bottom: 6px;
+}
+
+.player-metrics {
+display: flex;
+justify-content: space-between;
+font-size: 0.9rem;
+}
+
+.stage-box { text-align: center; padding: 12px 6px; }
+
+.turn-pill {
+display: inline-block;
+background: #fff8e1;
+border: 1px solid #f7d98b;
+color: #a67414;
+padding: 5px 14px;
+border-radius: 999px;
+font-weight: 800;
+font-size: 0.88rem;
+margin-bottom: 8px;
+}
+
+.order-ticket {
+background: #ffffff;
+border: 2px dashed #f48fb1;
+border-radius: 18px;
+padding: 20px 16px;
+margin: 10px auto;
+max-width: 440px;
+box-shadow: 0 4px 14px rgba(244, 143, 177, 0.12);
+}
+
+.order-title { font-size: 0.88rem; color: var(--muted); margin-bottom: 8px; font-weight: 700; }
+.order-drink { font-size: 1.65rem; font-weight: 800; color: #c24d78; margin-bottom: 10px; }
+.order-tags { display: flex; justify-content: center; flex-wrap: wrap; gap: 8px; }
+
+.tag {
+background: var(--soft);
+border: 1px solid var(--border);
+color: var(--text);
+padding: 6px 12px;
+border-radius: 999px;
+font-size: 0.92rem;
+font-weight: 700;
+}
+
+.timer-track {
+height: 12px;
+background: #fce4ec;
+border-radius: 999px;
+overflow: hidden;
+border: 1px solid var(--border);
+margin: 14px auto 6px;
+max-width: 440px;
+}
+
+.timer-fill {
+height: 100%;
+width: 100%;
+background: linear-gradient(90deg, #f8bbd0, #f48fb1, #f06292);
+border-radius: 999px;
+transition: width 0.08s linear;
+}
+
+.group-title { font-size: 0.9rem; font-weight: 800; color: #b04b72; margin: 14px 0 8px; text-align: left; }
+.option-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+
+.opt-btn {
+padding: 10px 8px;
+border-radius: 12px;
+border: 2px solid var(--border);
+background: #ffffff;
+color: var(--text);
+font-size: 0.9rem;
+font-weight: 700;
+cursor: pointer;
+transition: all 0.15s ease;
+}
+
+.opt-btn:hover { background: var(--soft); }
+.opt-btn.selected {
+background: var(--primary);
+border-color: var(--primary-hover);
+color: #ffffff;
+transform: translateY(-1px);
+box-shadow: 0 4px 10px rgba(244, 143, 177, 0.35);
+}
+
+.btn-primary, .btn-secondary {
+width: 100%;
+padding: 13px 16px;
+border-radius: 14px;
+border: none;
+font-size: 1rem;
+font-weight: 800;
+cursor: pointer;
+transition: transform 0.1s ease, background 0.2s ease;
+}
+
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: var(--primary-hover); }
+.btn-secondary { background: #fce4ec; color: #a14c6c; }
+.btn-secondary:hover { background: #f8bbd0; }
+.btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.feedback {
+margin-top: 12px;
+padding: 12px;
+border-radius: 14px;
+font-weight: 700;
+font-size: 0.95rem;
+}
+.feedback.ok { background: var(--mint-bg); color: #2b7a70; border: 1px solid #b2dfdb; }
+.feedback.bad { background: var(--danger-bg); color: #b83b66; border: 1px solid #f5b7ca; }
+
+.hidden { display: none; }
+
+@media (max-width: 600px) {
+.players-hud { grid-template-columns: 1fr; }
+.time-controls { grid-template-columns: 1fr; }
+.option-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="app">
+<div class="card">
+<div class="header">
+<div>
+<h1>🧋 手搖飲點餐記憶大挑戰</h1>
+<p class="sub">最高分：<strong id="bestEl">0</strong> ｜ 支援單人、同機雙人、網址連線雙人房</p>
+</div>
+<div class="mode-switch">
+<button type="button" class="mode-btn active" id="mode1Btn">1P 單人</button>
+<button type="button" class="mode-btn" id="mode2Btn">2P 同機</button>
+<button type="button" class="mode-btn" id="modeOnlineBtn">🌐 連線雙人房</button>
+</div>
+</div>
+
+<!-- 時間調整按鈕區 -->
+<div class="time-controls">
+<div class="time-box">
+<span class="time-label">⏱️ 記憶秒數</span>
+<div class="time-stepper">
+<button type="button" class="time-btn" id="memoMinusBtn" aria-label="減少記憶時間">－</button>
+<span class="time-val" id="memoSecVal">4s</span>
+<button type="button" class="time-btn" id="memoPlusBtn" aria-label="增加記憶時間">＋</button>
+</div>
+</div>
+<div class="time-box">
+<span class="time-label">⌛ 作答秒數</span>
+<div class="time-stepper">
+<button type="button" class="time-btn" id="ansMinusBtn" aria-label="減少作答時間">－</button>
+<span class="time-val" id="ansSecVal">10s</span>
+<button type="button" class="time-btn" id="ansPlusBtn" aria-label="增加作答時間">＋</button>
+</div>
+</div>
+</div>
+
+<!-- 連線房間控制區（只有在連線雙人房模式顯示） -->
+<div id="roomPanel" class="room-panel hidden">
+<div style="font-size:0.9rem; font-weight:800; color:#c24d78;">
+<span class="status-dot" id="connDot"></span>
+<span id="connStatus">尚未建立房間</span>
+</div>
+<div class="room-row">
+<input type="text" id="shareUrlInput" class="room-input" readonly placeholder="點擊「建立房間」產生專屬網址..." />
+<button type="button" class="btn-copy" id="copyUrlBtn">📋 複製房間網址</button>
+</div>
+<div id="copyTip" class="sub" style="margin-top:6px; color:#2b7a70; font-weight:700;"></div>
+</div>
+</div>
+
+<div class="card players-hud single" id="playersHud"></div>
+
+<div class="card stage-box">
+<div id="startScreen">
+<div style="font-size: 3.3rem; margin: 8px 0;">🥤✨</div>
+<h2 style="margin: 6px 0; color: #c24d78;" id="welcomeTitle">準備好接單了嗎？</h2>
+<p class="sub" style="margin-bottom: 18px; line-height: 1.65;" id="welcomeDesc">
+記住快閃訂單的<strong>「飲品、甜度、冰塊、加料」</strong>並出杯。<br/>
+上方可隨時調整<strong>記憶秒數（2～8s）</strong>與<strong>作答秒數（5～20s）</strong>！
+</p>
+<div style="display:grid; gap:10px;">
+<button class="btn-primary" id="createRoomBtn" style="display:none;">🏠 建立連線房間並產生網址</button>
+<button class="btn-primary" id="startBtn">🚀 開始營業</button>
+</div>
+</div>
+
+<div id="memorizeScreen" class="hidden">
+<div class="turn-pill" id="memoTurnBadge">玩家 1 回合</div>
+<div class="order-title">第 <span id="roundEl">1</span> 單 · 快記住客人的點單！</div>
+<div class="order-ticket">
+<div class="order-drink" id="orderDrink">珍珠奶茶</div>
+<div class="order-tags" id="orderTags"></div>
+</div>
+<div class="timer-track"><div class="timer-fill" id="memoTimerBar"></div></div>
+<div class="sub">倒數結束後就要開始做飲料囉...</div>
+</div>
+
+<div id="answerScreen" class="hidden">
+<div class="turn-pill" id="ansTurnBadge">玩家 1 回合</div>
+<div class="order-title" id="answerPrompt">輪到你調飲了！選出剛剛的配方</div>
+<div class="timer-track"><div class="timer-fill" id="ansTimerBar"></div></div>
+
+<div id="optionsContainer">
+<div class="group-title">1. 飲品基底</div>
+<div class="option-grid" id="drinkOptions"></div>
+
+<div class="group-title">2. 甜度</div>
+<div class="option-grid" id="sugarOptions"></div>
+
+<div class="group-title">3. 冰塊</div>
+<div class="option-grid" id="iceOptions"></div>
+
+<div class="group-title">4. 加料</div>
+<div class="option-grid" id="toppingOptions"></div>
+
+<div style="margin-top: 18px;">
+<button class="btn-primary" id="submitOrderBtn">✅ 完成出杯！</button>
+</div>
+</div>
+</div>
+
+<div id="resultScreen" class="hidden">
+<div id="feedbackBox" class="feedback ok"></div>
+<div class="order-ticket" style="margin-top: 14px;">
+<div class="order-title">正確訂單</div>
+<div class="order-drink" id="correctDrink"></div>
+<div class="order-tags" id="correctTags"></div>
+</div>
+<button class="btn-primary" id="nextBtn">➡️ 下一位接單</button>
+</div>
+
+<div id="gameOverScreen" class="hidden">
+<div style="font-size: 3rem; margin: 6px 0;">🏆</div>
+<h2 id="winnerTitle" style="margin: 6px 0; color: #c24d78;">今日打烊啦！</h2>
+<p id="finalSummary" class="sub" style="margin-bottom: 16px; line-height: 1.7;"></p>
+<button class="btn-primary" id="restartBtn">🔄 再戰一局</button>
+</div>
+</div>
+</div>
+
+<script>
+const DRINKS = ["珍珠奶茶", "四季春青茶", "多多綠茶", "黑糖鮮奶"];
+const SUGARS = ["正常糖", "半糖", "微糖", "無糖"];
+const ICES = ["正常冰", "少冰", "微冰", "去冰"];
+const TOPPINGS = ["不加料", "加波霸", "加椰果", "加布丁"];
+const BEST_KEY = "boba_memory_best_score_v4";
+
+let mode = "single"; // "single" | "local2" | "online"
+let players = [];
+let currentPlayerIdx = 0;
+let round = 0;
+let best = Number(localStorage.getItem(BEST_KEY) || 0);
+let currentOrder = null;
+let selected = { drink: "", sugar: "", ice: "", topping: "" };
+let timerId = null;
+
+// 可調時間設定（秒）
+let memoSeconds = 4;
+let answerSeconds = 10;
+
+// 連線狀態（PeerJS）
+let peer = null;
+let conn = null;
+let isHost = false;
+let myPlayerIdx = 0;
+let roomId = "";
+
+let audioCtx = null;
+function playBeep(freq, duration = 0.1, type = "sine", vol = 0.08) {
+try {
+if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+const osc = audioCtx.createOscillator();
+const gain = audioCtx.createGain();
+osc.type = type;
+osc.frequency.value = freq;
+gain.gain.value = vol;
+osc.connect(gain);
+gain.connect(audioCtx.destination);
+osc.start();
+gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+osc.stop(audioCtx.currentTime + duration);
+} catch {}
+}
+
+function playSuccessSound() {
+playBeep(523.25, 0.12, "triangle", 0.1);
+setTimeout(() => playBeep(659.25, 0.12, "triangle", 0.1), 90);
+setTimeout(() => playBeep(783.99, 0.2, "triangle", 0.1), 180);
+}
+
+function playFailSound() {
+playBeep(240, 0.18, "sawtooth", 0.06);
+setTimeout(() => playBeep(190, 0.25, "sawtooth", 0.06), 140);
+}
+
+function renderTimeUI() {
+document.getElementById("memoSecVal").textContent = memoSeconds + "s";
+document.getElementById("ansSecVal").textContent = answerSeconds + "s";
+const locked = mode === "online" && !isHost;
+document.getElementById("memoMinusBtn").disabled = locked || memoSeconds <= 2;
+document.getElementById("memoPlusBtn").disabled = locked || memoSeconds >= 8;
+document.getElementById("ansMinusBtn").disabled = locked || answerSeconds <= 5;
+document.getElementById("ansPlusBtn").disabled = locked || answerSeconds >= 20;
+}
+
+function adjustTime(kind, delta) {
+if (mode === "online" && !isHost) return;
+if (kind === "memo") {
+memoSeconds = Math.min(8, Math.max(2, memoSeconds + delta));
+} else {
+answerSeconds = Math.min(20, Math.max(5, answerSeconds + delta));
+}
+playBeep(580, 0.05, "sine", 0.05);
+renderTimeUI();
+if (mode === "online") {
+sendMsg({ type: "SYNC_TIME", memoSeconds, answerSeconds });
+}
+}
+
+function buildRoomUrl(id) {
+const url = new URL(window.location.href);
+url.searchParams.set("room", id);
+return url.toString();
+}
+
+function setConnUI(text, connected = false) {
+document.getElementById("connStatus").textContent = text;
+document.getElementById("connDot").classList.toggle("ok", connected);
+}
+
+function initPlayers() {
+if (mode === "single") {
+players = [{ name: "玩家 1", score: 0, combo: 0, lives: 3 }];
+} else {
+players = [
+{ name: mode === "online" ? "玩家 1 (房主)" : "玩家 1", score: 0, combo: 0, lives: 3 },
+{ name: mode === "online" ? "玩家 2 (訪客)" : "玩家 2", score: 0, combo: 0, lives: 3 }
+];
+}
+currentPlayerIdx = 0;
+}
+
+function renderHUD() {
+document.getElementById("bestEl").textContent = best;
+const hud = document.getElementById("playersHud");
+hud.className = "card players-hud " + (mode === "single" ? "single" : "");
+if (!players.length) initPlayers();
+
+hud.innerHTML = players.map((p, idx) => {
+const isActive = idx === currentPlayerIdx && p.lives > 0;
+const isElim = p.lives <= 0;
+return `
+<div class="player-box ${isActive ? "active" : ""} ${isElim ? "eliminated" : ""}">
+<div class="player-top">
+<span>${idx === 0 ? "🩷" : "🩵"} ${p.name}</span>
+<span>${isElim ? "已出局" : (isActive ? "作答中" : "等待中")}</span>
+</div>
+<div class="player-metrics">
+<span>分數：<strong>${p.score}</strong></span>
+<span>Combo：<strong>${p.combo}</strong></span>
+<span>${"❤️".repeat(Math.max(0, p.lives)) || "💔"}</span>
+</div>
+</div>
+`;
+}).join("");
+}
+
+function showScreen(id) {
+["startScreen", "memorizeScreen", "answerScreen", "resultScreen", "gameOverScreen"].forEach(s => {
+document.getElementById(s).classList.toggle("hidden", s !== id);
+});
+}
+
+function pickRandom(arr) {
+return arr[Math.floor(Math.random() * arr.length)];
+}
+
+function clearTimer() {
+if (timerId) {
+clearInterval(timerId);
+timerId = null;
+}
+}
+
+function runCountdown(barId, durationMs, onEnd) {
+clearTimer();
+const bar = document.getElementById(barId);
+const start = Date.now();
+bar.style.width = "100%";
+timerId = setInterval(() => {
+const left = Math.max(0, 1 - (Date.now() - start) / durationMs);
+bar.style.width = (left * 100) + "%";
+if (left <= 0) {
+clearTimer();
+if (onEnd) onEnd();
+}
+}, 50);
+}
+
+function renderOptionGroup(containerId, items, key) {
+const el = document.getElementById(containerId);
+el.innerHTML = items.map(item => `
+<button type="button" class="opt-btn ${selected[key] === item ? "selected" : ""}"
+onclick="selectOption('${key}', '${item}')">${item}</button>
+`).join("");
+}
+
+window.selectOption = function(key, value) {
+if (mode === "online" && currentPlayerIdx !== myPlayerIdx) return;
+playBeep(440, 0.06, "sine", 0.05);
+selected[key] = value;
+renderAllOptions();
+};
+
+function renderAllOptions() {
+renderOptionGroup("drinkOptions", DRINKS, "drink");
+renderOptionGroup("sugarOptions", SUGARS, "sugar");
+renderOptionGroup("iceOptions", ICES, "ice");
+renderOptionGroup("toppingOptions", TOPPINGS, "topping");
+}
+
+function sendMsg(data) {
+if (conn && conn.open) {
+conn.send(data);
+}
+}
+
+function nextAlivePlayerIndex(fromIdx) {
+for (let offset = 1; offset <= players.length; offset++) {
+const idx = (fromIdx + offset) % players.length;
+if (players[idx].lives > 0) return idx;
+}
+return -1;
+}
+
+function applyRoundStart(data) {
+round = data.round;
+currentOrder = data.order;
+currentPlayerIdx = data.currentPlayerIdx;
+memoSeconds = data.memoSeconds;
+answerSeconds = data.answerSeconds;
+renderTimeUI();
+selected = { drink: "", sugar: "", ice: "", topping: "" };
+
+const activePlayer = players[currentPlayerIdx];
+const turnText = `${activePlayer.name} 回合`;
+document.getElementById("memoTurnBadge").textContent = turnText;
+document.getElementById("ansTurnBadge").textContent = turnText;
+document.getElementById("roundEl").textContent = round;
+document.getElementById("orderDrink").textContent = currentOrder.drink;
+document.getElementById("orderTags").innerHTML = `
+<span class="tag">${currentOrder.sugar}</span>
+<span class="tag">${currentOrder.ice}</span>
+<span class="tag">${currentOrder.topping}</span>
+`;
+
+renderHUD();
+showScreen("memorizeScreen");
+runCountdown("memoTimerBar", memoSeconds * 1000, () => {
+showAnswerPhase();
+});
+}
+
+function showAnswerPhase() {
+renderAllOptions();
+const isMyTurn = mode !== "online" || currentPlayerIdx === myPlayerIdx;
+document.getElementById("optionsContainer").style.opacity = isMyTurn ? "1" : "0.45";
+document.getElementById("optionsContainer").style.pointerEvents = isMyTurn ? "auto" : "none";
+document.getElementById("answerPrompt").textContent = isMyTurn
+? "輪到你調飲了！選出剛剛的配方"
+: `等待 ${players[currentPlayerIdx].name} 出杯中...`;
+
+showScreen("answerScreen");
+runCountdown("ansTimerBar", answerSeconds * 1000, () => {
+if (isMyTurn) submitOrder(true);
+});
+}
+
+function startRoundHost() {
+round += 1;
+const order = {
+drink: pickRandom(DRINKS),
+sugar: pickRandom(SUGARS),
+ice: pickRandom(ICES),
+topping: pickRandom(TOPPINGS)
+};
+const payload = {
+type: "START_ROUND",
+round,
+order,
+currentPlayerIdx,
+memoSeconds,
+answerSeconds
+};
+applyRoundStart(payload);
+if (mode === "online") sendMsg(payload);
+}
+
+function applyResult(res) {
+clearTimer();
+players = res.players;
+best = Math.max(best, ...players.map(p => p.score));
+localStorage.setItem(BEST_KEY, String(best));
+
+const fb = document.getElementById("feedbackBox");
+fb.className = "feedback " + (res.isCorrect ? "ok" : "bad");
+fb.textContent = res.message;
+if (res.isCorrect) playSuccessSound();
+else playFailSound();
+
+document.getElementById("correctDrink").textContent = res.order.drink;
+document.getElementById("correctTags").innerHTML = `
+<span class="tag">${res.order.sugar}</span>
+<span class="tag">${res.order.ice}</span>
+<span class="tag">${res.order.topping}</span>
+`;
+renderHUD();
+
+const nextBtn = document.getElementById("nextBtn");
+if (mode === "online" && !isHost) {
+nextBtn.disabled = true;
+nextBtn.textContent = "等待房主開始下一回合...";
+} else {
+nextBtn.disabled = false;
+nextBtn.textContent = "➡️ 下一位接單";
+}
+showScreen("resultScreen");
+}
+
+function submitOrder(timeout = false) {
+clearTimer();
+const p = players[currentPlayerIdx];
+const o = currentOrder;
+const isCorrect = !timeout &&
+selected.drink === o.drink &&
+selected.sugar === o.sugar &&
+selected.ice === o.ice &&
+selected.topping === o.topping;
+
+let message = "";
+if (isCorrect) {
+p.combo += 1;
+const gained = 100 + (p.combo - 1) * 25;
+p.score += gained;
+message = `🎉 ${p.name} 完美出杯！+${gained} 分（連擊 x${p.combo}）`;
+} else {
+p.combo = 0;
+p.lives -= 1;
+message = timeout
+? `⏰ ${p.name} 超時了！扣一顆愛心`
+: `😢 ${p.name} 配方做錯了！扣一顆愛心`;
+}
+
+const payload = { type: "ROUND_RESULT", isCorrect, message, players, order: o };
+applyResult(payload);
+if (mode === "online") sendMsg(payload);
+}
+
+function finishGame(finalPlayers) {
+players = finalPlayers;
+const titleEl = document.getElementById("winnerTitle");
+const summaryEl = document.getElementById("finalSummary");
+
+if (mode === "single") {
+titleEl.textContent = "今日打烊啦！";
+summaryEl.innerHTML = `玩家 1 最終得分：<strong>${players[0].score}</strong> 分`;
+} else {
+const [p1, p2] = players;
+if (p1.score > p2.score) titleEl.textContent = `🏆 ${p1.name} 拿下最佳店長！`;
+else if (p2.score > p1.score) titleEl.textContent = `🏆 ${p2.name} 拿下最佳店長！`;
+else titleEl.textContent = "🤝 平手！兩位都是搖茶高手！";
+summaryEl.innerHTML = `${p1.name}：<strong>${p1.score}</strong> 分 ｜ ${p2.name}：<strong>${p2.score}</strong> 分`;
+}
+showScreen("gameOverScreen");
+}
+
+function handleNextClick() {
+if (mode === "online" && !isHost) return;
+const nextIdx = nextAlivePlayerIndex(currentPlayerIdx);
+if (nextIdx === -1) {
+finishGame(players);
+if (mode === "online") sendMsg({ type: "GAME_OVER", players });
+return;
+}
+currentPlayerIdx = nextIdx;
+startRoundHost();
+}
+
+function setupConnectionEvents(c) {
+conn = c;
+conn.on("open", () => {
+setConnUI("已連線！雙方都在同一個房間 🎉", true);
+if (isHost) {
+document.getElementById("startBtn").disabled = false;
+sendMsg({ type: "SYNC_TIME", memoSeconds, answerSeconds });
+}
+});
+conn.on("data", data => {
+if (data.type === "SYNC_TIME") {
+memoSeconds = data.memoSeconds;
+answerSeconds = data.answerSeconds;
+renderTimeUI();
+} else if (data.type === "START_ROUND") applyRoundStart(data);
+else if (data.type === "ROUND_RESULT") applyResult(data);
+else if (data.type === "GAME_OVER") finishGame(data.players);
+});
+conn.on("close", () => {
+setConnUI("對方已離開房間", false);
+});
+}
+
+function createOnlineRoom() {
+isHost = true;
+myPlayerIdx = 0;
+const code = "boba-" + Math.random().toString(36).slice(2, 7);
+roomId = code;
+setConnUI("正在建立房間...", false);
+
+peer = new Peer(code);
+peer.on("open", id => {
+const shareUrl = buildRoomUrl(id);
+document.getElementById("shareUrlInput").value = shareUrl;
+setConnUI("房間已建立！請複製網址傳給朋友，等待加入...", false);
+document.getElementById("createRoomBtn").style.display = "none";
+document.getElementById("startBtn").style.display = "block";
+document.getElementById("startBtn").disabled = true;
+});
+peer.on("connection", c => setupConnectionEvents(c));
+peer.on("error", err => setConnUI("連線錯誤：" + err.type, false));
+}
+
+function joinOnlineRoom(targetId) {
+mode = "online";
+isHost = false;
+myPlayerIdx = 1;
+roomId = targetId;
+
+document.getElementById("mode1Btn").classList.remove("active");
+document.getElementById("mode2Btn").classList.remove("active");
+document.getElementById("modeOnlineBtn").classList.add("active");
+document.getElementById("roomPanel").classList.remove("hidden");
+document.getElementById("shareUrlInput").value = window.location.href;
+document.getElementById("createRoomBtn").style.display = "none";
+document.getElementById("startBtn").disabled = true;
+document.getElementById("startBtn").textContent = "等待房主開始遊戲...";
+setConnUI("正在加入房間 " + targetId + " ...", false);
+
+initPlayers();
+renderHUD();
+renderTimeUI();
+
+peer = new Peer();
+peer.on("open", () => {
+const c = peer.connect(targetId);
+setupConnectionEvents(c);
+});
+peer.on("error", () => setConnUI("無法加入房間（請確認房主仍在線上）", false));
+}
+
+function setMode(newMode) {
+clearTimer();
+mode = newMode;
+document.getElementById("mode1Btn").classList.toggle("active", mode === "single");
+document.getElementById("mode2Btn").classList.toggle("active", mode === "local2");
+document.getElementById("modeOnlineBtn").classList.toggle("active", mode === "online");
+
+const isOnline = mode === "online";
+document.getElementById("roomPanel").classList.toggle("hidden", !isOnline);
+document.getElementById("createRoomBtn").style.display = isOnline ? "block" : "none";
+document.getElementById("startBtn").style.display = isOnline ? "none" : "block";
+document.getElementById("startBtn").disabled = false;
+document.getElementById("startBtn").textContent = "🚀 開始營業";
+
+initPlayers();
+renderHUD();
+renderTimeUI();
+showScreen("startScreen");
+}
+
+document.getElementById("memoMinusBtn").addEventListener("click", () => adjustTime("memo", -1));
+document.getElementById("memoPlusBtn").addEventListener("click", () => adjustTime("memo", 1));
+document.getElementById("ansMinusBtn").addEventListener("click", () => adjustTime("ans", -1));
+document.getElementById("ansPlusBtn").addEventListener("click", () => adjustTime("ans", 1));
+
+document.getElementById("copyUrlBtn").addEventListener("click", async () => {
+const input = document.getElementById("shareUrlInput");
+if (!input.value) return;
+try {
+await navigator.clipboard.writeText(input.value);
+} catch {
+input.select();
+document.execCommand("copy");
+}
+const tip = document.getElementById("copyTip");
+tip.textContent = "✅ 已複製網址！傳給朋友點開就會自動進房。";
+setTimeout(() => (tip.textContent = ""), 3000);
+});
+
+document.getElementById("mode1Btn").addEventListener("click", () => setMode("single"));
+document.getElementById("mode2Btn").addEventListener("click", () => setMode("local2"));
+document.getElementById("modeOnlineBtn").addEventListener("click", () => setMode("online"));
+document.getElementById("createRoomBtn").addEventListener("click", createOnlineRoom);
+document.getElementById("startBtn").addEventListener("click", () => {
+clearTimer();
+initPlayers();
+round = 0;
+startRoundHost();
+});
+document.getElementById("restartBtn").addEventListener("click", () => {
+if (mode === "online" && !isHost) return;
+clearTimer();
+initPlayers();
+round = 0;
+startRoundHost();
+});
+document.getElementById("nextBtn").addEventListener("click", handleNextClick);
+document.getElementById("submitOrderBtn").addEventListener("click", () => submitOrder(false));
+
+const params = new URLSearchParams(window.location.search);
+const roomFromUrl = params.get("room");
+if (roomFromUrl) {
+joinOnlineRoom(roomFromUrl);
+} else {
+initPlayers();
+renderHUD();
+renderTimeUI();
+}
+</script>
+</body>
+</html>

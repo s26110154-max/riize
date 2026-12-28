@@ -3,10 +3,997 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>手搖飲點餐記憶大挑戰（含時間調整＋連線雙人房）</title>
-<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-<style>
-:root {
+<tit<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>極限搖搖杯：雙人手搖飲大作戰 | Week 8</title>
+    <!-- 引入 PeerJS (免申請帳號金鑰即可 P2P 雙人連線) -->
+    <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+    <!-- Google Fonts 夢幻字體 (與作品集首頁完全一致) -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;600;700&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+    <style>
+        /* ==========================================
+           1. 全局變數與背景 (完全沿用首頁 Macaron Theme)
+           ========================================== */
+        :root {
+            --bg-gradient: linear-gradient(135deg, #ffecd2 0%, #fcb69f 30%, #ff9a9e 60%, #fecfef 100%);
+            --card-pink: #ffd1dc;
+            --card-blue: #c4faf8;
+            --card-purple: #e7c6ff;
+            --card-yellow: #fcf6bd;
+            --pink: #ff8fab;
+            --pink-dark: #fb6f92;
+            --blue: #72efdd;
+            --blue-dark: #48bfe3;
+            --yellow: #ffd166;
+            --text-color: #5a4b5c;
+            --text-muted: #8c7b8d;
+            --shadow-soft: 0 10px 25px rgba(230, 160, 180, 0.25);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Fredoka', 'Noto Sans TC', sans-serif;
+            background: var(--bg-gradient);
+            background-size: 300% 300%;
+            animation: gradientBG 15s ease infinite;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px 14px;
+            color: var(--text-color);
+            position: relative;
+            overflow-x: hidden;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* 首頁同款背景飄浮夢幻氣泡 */
+        .bubble {
+            position: fixed;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.35);
+            backdrop-filter: blur(2px);
+            animation: float 8s infinite ease-in-out;
+            z-index: 0;
+            pointer-events: none;
+        }
+        .bubble:nth-child(1) { width: 90px; height: 90px; left: 8%; top: 18%; animation-duration: 9s; }
+        .bubble:nth-child(2) { width: 65px; height: 65px; right: 12%; top: 12%; animation-duration: 7s; }
+        .bubble:nth-child(3) { width: 120px; height: 120px; left: 12%; bottom: 8%; animation-duration: 11s; }
+        .bubble:nth-child(4) { width: 55px; height: 55px; right: 8%; bottom: 18%; animation-duration: 8s; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-25px) rotate(10deg); }
+        }
+
+        /* 最後 10 秒紅色警示框 */
+        body.urgent::after {
+            content: '';
+            position: fixed;
+            inset: 0;
+            pointer-events: none;
+            box-shadow: inset 0 0 65px rgba(255, 59, 92, 0.78);
+            animation: pulseRed 0.55s infinite alternate;
+            z-index: 999;
+        }
+        @keyframes pulseRed {
+            from { opacity: 0.25; }
+            to { opacity: 1; }
+        }
+
+        /* 主容器 (與首頁毛玻璃質感一致) */
+        .container {
+            max-width: 960px;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.68);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 30px;
+            padding: 26px 24px;
+            box-shadow: var(--shadow-soft);
+            border: 2px solid rgba(255, 255, 255, 0.85);
+            position: relative;
+            z-index: 1;
+        }
+
+        .back-btn {
+            position: absolute;
+            top: 18px;
+            left: 18px;
+            text-decoration: none;
+            background: rgba(255, 255, 255, 0.9);
+            color: var(--pink-dark);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.06);
+            transition: transform 0.2s;
+            z-index: 10;
+        }
+        .back-btn:hover { transform: scale(1.06); }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            padding-top: 8px;
+        }
+        .header h1 {
+            font-size: 2rem;
+            color: #4a3e4d;
+            margin-bottom: 6px;
+        }
+        .header p {
+            font-size: 0.92rem;
+            color: var(--text-muted);
+            background: rgba(255, 255, 255, 0.72);
+            padding: 4px 16px;
+            border-radius: 20px;
+            display: inline-block;
+        }
+
+        /* 畫面切換 */
+        .screen { display: none; }
+        .screen.active { display: block; animation: fadeIn 0.3s ease; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* 大廳排版 */
+        .lobby-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+        }
+        @media (max-width: 680px) {
+            .lobby-grid { grid-template-columns: 1fr; }
+        }
+
+        .panel {
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 22px;
+            padding: 20px;
+            text-align: center;
+            border: 2px solid rgba(255, 255, 255, 0.95);
+            box-shadow: 0 6px 15px rgba(0,0,0,0.04);
+        }
+        .panel h2 { font-size: 1.2rem; margin-bottom: 8px; color: #4a3e4d; }
+
+        .room-code-box {
+            background: #fff0f5;
+            border: 2px dashed var(--pink-dark);
+            border-radius: 14px;
+            padding: 10px;
+            font-size: 1.7rem;
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: var(--pink-dark);
+            margin: 10px 0;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 14px;
+            border: 2px solid #e2d4e4;
+            font-size: 1.1rem;
+            text-align: center;
+            font-weight: 700;
+            letter-spacing: 2px;
+            color: var(--text-color);
+            outline: none;
+            margin: 10px 0;
+            font-family: inherit;
+        }
+        input[type="text"]:focus { border-color: var(--pink-dark); }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            border: none;
+            border-radius: 16px;
+            padding: 12px 18px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            font-family: inherit;
+            box-shadow: 0 4px 0 rgba(0,0,0,0.1);
+        }
+        .btn:active { transform: translateY(3px); box-shadow: none; }
+        .btn-pink { background: linear-gradient(135deg, var(--pink), var(--pink-dark)); color: #fff; }
+        .btn-blue { background: linear-gradient(135deg, #64dfdf, var(--blue-dark)); color: #fff; }
+        .btn-yellow { background: linear-gradient(135deg, #ffe066, #ffb703); color: #5a4b5c; }
+        .btn-full { width: 100%; margin-top: 6px; }
+
+        .status-msg {
+            margin-top: 10px;
+            font-size: 0.88rem;
+            color: var(--pink-dark);
+            font-weight: 700;
+            min-height: 22px;
+        }
+
+        /* 遊戲主畫面 HUD */
+        .hud {
+            display: grid;
+            grid-template-columns: 1fr auto 1fr;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 14px;
+        }
+        .score-card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 10px 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+        }
+        .score-card.me { border: 3px solid var(--pink-dark); }
+        .score-card.opp { border: 3px solid var(--blue-dark); }
+        .score-label { font-size: 0.88rem; font-weight: 700; color: var(--text-muted); }
+        .score-val { font-size: 1.7rem; font-weight: 900; }
+
+        .timer-box {
+            background: #4a3e4d;
+            color: #fff;
+            font-size: 1.55rem;
+            font-weight: 900;
+            padding: 10px 22px;
+            border-radius: 20px;
+            min-width: 88px;
+            text-align: center;
+            box-shadow: 0 5px 12px rgba(0,0,0,0.15);
+        }
+        .timer-box.low { background: #ff3b5c; animation: shake 0.35s infinite; }
+
+        .game-layout {
+            display: grid;
+            grid-template-columns: 1fr 1.2fr;
+            gap: 16px;
+        }
+        @media (max-width: 720px) {
+            .game-layout { grid-template-columns: 1fr; }
+        }
+
+        /* 左側：訂單與搖杯 */
+        .stage-box {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 22px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .freeze-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(162, 210, 255, 0.78);
+            backdrop-filter: blur(4px);
+            display: none;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 20;
+            font-size: 1.45rem;
+            font-weight: 900;
+            color: #023e8a;
+            text-align: center;
+        }
+        .freeze-overlay.active { display: flex; }
+
+        .order-ticket {
+            width: 100%;
+            background: #fff9db;
+            border: 2px dashed #f59f00;
+            border-radius: 16px;
+            padding: 12px;
+            margin-bottom: 14px;
+            text-align: center;
+        }
+        .order-title {
+            font-size: 0.85rem;
+            color: #e67700;
+            font-weight: 700;
+            margin-bottom: 6px;
+        }
+        .order-tags {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 6px;
+        }
+        .tag {
+            background: #fff;
+            border: 2px solid #ffd43b;
+            border-radius: 12px;
+            padding: 4px 10px;
+            font-size: 0.9rem;
+            font-weight: 700;
+        }
+        .tag.done {
+            background: #b2f2bb;
+            border-color: #40c057;
+            color: #2b8a3e;
+            text-decoration: line-through;
+        }
+
+        .cup-area {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin: 6px 0 12px;
+        }
+        .cup {
+            width: 112px;
+            height: 142px;
+            border: 5px solid #5a4b5c;
+            border-top: none;
+            border-radius: 8px 8px 28px 28px;
+            position: relative;
+            background: rgba(255,255,255,0.65);
+            overflow: hidden;
+        }
+        .cup.shaking { animation: cupShake 0.12s infinite; }
+        @keyframes cupShake {
+            0% { transform: rotate(-7deg) translateY(-4px); }
+            50% { transform: rotate(7deg) translateY(4px); }
+            100% { transform: rotate(-7deg) translateY(-4px); }
+        }
+        .liquid {
+            position: absolute;
+            bottom: 0; left: 0; right: 0;
+            height: 0%;
+            transition: height 0.25s ease, background 0.25s ease;
+        }
+        .topping-layer {
+            position: absolute;
+            bottom: 4px; left: 0; right: 0;
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            font-size: 1.3rem;
+            line-height: 1;
+            z-index: 2;
+        }
+        .shake-progress-wrap {
+            width: 190px;
+            height: 14px;
+            background: #eee;
+            border-radius: 10px;
+            margin-top: 10px;
+            overflow: hidden;
+            border: 2px solid #fff;
+        }
+        .shake-progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--pink), var(--yellow));
+            transition: width 0.1s;
+        }
+
+        .skill-btn { margin-top: 12px; width: 100%; }
+        .skill-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        /* 右側：配料控制台 */
+        .controls-box {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 22px;
+            padding: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .controls-box.reversed {
+            border: 3px solid #ff3b5c;
+            background: #fff0f3;
+        }
+        .reverse-alert {
+            display: none;
+            background: #ff3b5c;
+            color: #fff;
+            text-align: center;
+            padding: 5px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+        .controls-box.reversed .reverse-alert { display: block; }
+
+        .group-title {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            margin-bottom: 4px;
+        }
+        .opt-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+        }
+        .opt-btn {
+            background: #fff;
+            border: 2px solid #e6d8e7;
+            border-radius: 12px;
+            padding: 10px 6px;
+            font-size: 0.9rem;
+            font-weight: 700;
+            color: var(--text-color);
+            cursor: pointer;
+            transition: all 0.12s;
+            font-family: inherit;
+        }
+        .opt-btn:hover { background: #fff5f8; border-color: var(--pink); }
+        .opt-btn:active { transform: scale(0.95); }
+        .opt-btn.selected {
+            background: var(--pink);
+            color: #fff;
+            border-color: var(--pink-dark);
+        }
+
+        .action-row {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 10px;
+            margin-top: 6px;
+        }
+
+        /* 結算畫面 */
+        .result-box { text-align: center; padding: 24px 10px; }
+        .result-title { font-size: 2.2rem; font-weight: 900; margin-bottom: 12px; }
+        .result-scores {
+            font-size: 1.35rem;
+            margin: 14px 0 24px;
+            display: flex;
+            justify-content: center;
+            gap: 28px;
+            flex-wrap: wrap;
+        }
+
+        .toast {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #4a3e4d;
+            color: #fff;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-weight: 700;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.2s, transform 0.2s;
+        }
+        .toast.show { opacity: 1; transform: translateX(-50%) translateY(6px); }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-4px); }
+            75% { transform: translateX(4px); }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 首頁同款夢幻氣泡裝飾 -->
+    <div class="bubble"></div>
+    <div class="bubble"></div>
+    <div class="bubble"></div>
+    <div class="bubble"></div>
+
+    <div class="toast" id="toast">提示訊息</div>
+
+    <main class="container">
+        <a href="../index.html" class="back-btn">← 回作品集</a>
+
+        <header class="header">
+            <h1>🧋 極限搖搖杯</h1>
+            <p>✨ 雙人手搖飲大作戰 ✦ 60 秒極速搖杯、互相干擾 ✨</p>
+        </header>
+
+        <!-- 畫面 1: 大廳 / 連線選擇 -->
+        <section id="lobbyScreen" class="screen active">
+            <div class="lobby-grid">
+                <div class="panel">
+                    <h2>👑 我要開房（房主）</h2>
+                    <p style="font-size:0.85rem; color:#8c7b8d;">把這組代碼傳給朋友加入！</p>
+                    <div class="room-code-box" id="myRoomCode">產生中...</div>
+                    <button class="btn btn-pink btn-full" onclick="copyRoomCode()">📋 複製代碼</button>
+                    <div class="status-msg" id="hostStatus">正在初始化連線...</div>
+                </div>
+
+                <div class="panel">
+                    <h2>🎮 加入朋友房間</h2>
+                    <p style="font-size:0.85rem; color:#8c7b8d;">輸入朋友的 5 碼房間代碼</p>
+                    <input type="text" id="joinCodeInput" placeholder="例如：A1B2C" maxlength="6">
+                    <button class="btn btn-blue btn-full" onclick="joinRoom()">🚀 連線開始對戰</button>
+                    <div class="status-msg" id="joinStatus"></div>
+                </div>
+            </div>
+
+            <div class="panel" style="margin-top: 16px;">
+                <h2>🐱 一個人先練習？</h2>
+                <p style="font-size:0.88rem; color:#8c7b8d; margin-bottom:10px;">單人挑戰 AI 搖飲機器人，看看 60 秒能搖出幾杯！</p>
+                <button class="btn btn-yellow" onclick="startGame('solo')">✨ 開始單人練習模式</button>
+            </div>
+        </section>
+
+        <!-- 畫面 2: 遊戲主畫面 -->
+        <section id="gameScreen" class="screen">
+            <div class="hud">
+                <div class="score-card me">
+                    <span class="score-label">我 (P1)</span>
+                    <span class="score-val" id="myScore">0</span>
+                </div>
+                <div class="timer-box" id="timerBox">60</div>
+                <div class="score-card opp">
+                    <span class="score-label" id="oppLabel">對手</span>
+                    <span class="score-val" id="oppScore">0</span>
+                </div>
+            </div>
+
+            <div class="game-layout">
+                <div class="stage-box">
+                    <div class="freeze-overlay" id="freezeOverlay">
+                        🧊 被冰塊凍結了！<br><span style="font-size:1rem;">2 秒後解凍</span>
+                    </div>
+
+                    <div class="order-ticket">
+                        <div class="order-title">📝 客人訂單（做錯要倒掉重做！）</div>
+                        <div class="order-tags" id="orderTags"></div>
+                    </div>
+
+                    <div class="cup-area">
+                        <div class="cup" id="cup">
+                            <div class="topping-layer" id="toppingLayer"></div>
+                            <div class="liquid" id="liquid"></div>
+                        </div>
+                        <div class="shake-progress-wrap">
+                            <div class="shake-progress-bar" id="shakeBar"></div>
+                        </div>
+                        <div style="font-size:0.82rem; margin-top:6px; font-weight:700;" id="shakeHint">
+                            選完 4 項配料後狂按「搖杯 / 空白鍵」！
+                        </div>
+                    </div>
+
+                    <button class="btn btn-blue skill-btn" id="attackBtn" onclick="sendAttack()" disabled>
+                        🧊 丟冰塊干擾對手 (集氣 <span id="comboCount">0</span>/3)
+                    </button>
+                </div>
+
+                <div class="controls-box" id="controlsBox">
+                    <div class="reverse-alert">⚠️ 警告！你的按鈕順序被對手打亂了！</div>
+
+                    <div>
+                        <div class="group-title">1. 茶底</div>
+                        <div class="opt-grid" id="baseGrid">
+                            <button class="opt-btn" data-type="base" data-val="紅茶" onclick="pick('base', '紅茶', '#c05621')">紅茶</button>
+                            <button class="opt-btn" data-type="base" data-val="綠茶" onclick="pick('base', '綠茶', '#9ae6b4')">綠茶</button>
+                            <button class="opt-btn" data-type="base" data-val="奶茶" onclick="pick('base', '奶茶', '#e6ccb2')">奶茶</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="group-title">2. 加料</div>
+                        <div class="opt-grid" id="toppingGrid">
+                            <button class="opt-btn" data-type="topping" data-val="珍珠" onclick="pick('topping', '珍珠', '⚫')">⚫ 珍珠</button>
+                            <button class="opt-btn" data-type="topping" data-val="椰果" onclick="pick('topping', '椰果', '⬜')">⬜ 椰果</button>
+                            <button class="opt-btn" data-type="topping" data-val="布丁" onclick="pick('topping', '布丁', '🍮')">🍮 布丁</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="group-title">3. 甜度</div>
+                        <div class="opt-grid" id="sugarGrid">
+                            <button class="opt-btn" data-type="sugar" data-val="無糖" onclick="pick('sugar', '無糖')">無糖</button>
+                            <button class="opt-btn" data-type="sugar" data-val="半糖" onclick="pick('sugar', '半糖')">半糖</button>
+                            <button class="opt-btn" data-type="sugar" data-val="全糖" onclick="pick('sugar', '全糖')">全糖</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div class="group-title">4. 冰塊</div>
+                        <div class="opt-grid" id="iceGrid">
+                            <button class="opt-btn" data-type="ice" data-val="去冰" onclick="pick('ice', '去冰')">去冰</button>
+                            <button class="opt-btn" data-type="ice" data-val="微冰" onclick="pick('ice', '微冰')">微冰</button>
+                            <button class="opt-btn" data-type="ice" data-val="正常冰" onclick="pick('ice', '正常冰')">正常冰</button>
+                        </div>
+                    </div>
+
+                    <div class="action-row">
+                        <button class="btn" style="background:#eee; color:#5a4b5c;" onclick="resetCup()">🗑️ 倒掉</button>
+                        <button class="btn btn-pink" id="shakeBtn" onclick="doShake()">🥤 狂搖出杯 (空白鍵)</button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 畫面 3: 結算畫面 -->
+        <section id="resultScreen" class="screen">
+            <div class="result-box">
+                <div class="result-title" id="resultTitle">🎉 遊戲結束！</div>
+                <div class="result-scores">
+                    <div>我的得分：<strong id="finalMyScore" style="color:var(--pink-dark);">0</strong></div>
+                    <div>對手得分：<strong id="finalOppScore" style="color:var(--blue-dark);">0</strong></div>
+                </div>
+                <button class="btn btn-pink" onclick="returnToLobby()">🔄 返回大廳再玩一局</button>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        /* 音效系統 (Web Audio API，免外部音檔) */
+        let audioCtx = null;
+        function playTone(freq, type = 'sine', duration = 0.08, vol = 0.1) {
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if (audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start();
+                osc.stop(audioCtx.currentTime + duration);
+            } catch (e) {}
+        }
+
+        const BASES = ['紅茶', '綠茶', '奶茶'];
+        const TOPPINGS = ['珍珠', '椰果', '布丁'];
+        const SUGARS = ['無糖', '半糖', '全糖'];
+        const ICES = ['去冰', '微冰', '正常冰'];
+
+        let mode = 'solo';
+        let timeLeft = 60;
+        let gameTimer = null;
+        let aiTimer = null;
+        let myScore = 0;
+        let oppScore = 0;
+        let combo = 0;
+        let isFrozen = false;
+        let isPlaying = false;
+
+        let currentOrder = {};
+        let myCup = { base: null, topping: null, sugar: null, ice: null };
+        let shakeCount = 0;
+        const SHAKE_TARGET = 8;
+
+        /* PeerJS 雙人連線 */
+        let peer = null;
+        let conn = null;
+        const myCode = Math.random().toString(36).substring(2, 7).toUpperCase();
+        const PEER_PREFIX = 'macaron-boba-w8-';
+
+        function initPeer() {
+            document.getElementById('myRoomCode').textContent = myCode;
+            if (typeof Peer === 'undefined') {
+                document.getElementById('hostStatus').textContent = '⚠️ 連線元件載入失敗，可先玩單人模式';
+                return;
+            }
+            peer = new Peer(PEER_PREFIX + myCode);
+
+            peer.on('open', () => {
+                document.getElementById('hostStatus').textContent = '✅ 已就緒！等待朋友輸入代碼...';
+            });
+
+            peer.on('connection', (connection) => {
+                conn = connection;
+                setupConnection();
+                document.getElementById('hostStatus').textContent = '✅ 朋友已連線！即將開始！';
+                setTimeout(() => startGame('pvp'), 800);
+            });
+
+            peer.on('error', () => {
+                document.getElementById('joinStatus').textContent = '找不到該房間或連線失敗';
+            });
+        }
+
+        function joinRoom() {
+            if (!peer) {
+                showToast('連線元件尚未就緒');
+                return;
+            }
+            const target = document.getElementById('joinCodeInput').value.trim().toUpperCase();
+            if (target.length < 4) {
+                showToast('請輸入正確的房間代碼！');
+                return;
+            }
+            document.getElementById('joinStatus').textContent = '連線中...';
+            conn = peer.connect(PEER_PREFIX + target);
+            conn.on('open', () => {
+                setupConnection();
+                document.getElementById('joinStatus').textContent = '✅ 連線成功！';
+                setTimeout(() => startGame('pvp'), 600);
+            });
+        }
+
+        function setupConnection() {
+            conn.on('data', (data) => {
+                if (data.type === 'score') {
+                    oppScore = data.score;
+                    document.getElementById('oppScore').textContent = oppScore;
+                } else if (data.type === 'attack') {
+                    receiveAttack(data.kind);
+                }
+            });
+            conn.on('close', () => {
+                if (isPlaying) {
+                    showToast('對手已斷線');
+                    endGame();
+                }
+            });
+        }
+
+        function copyRoomCode() {
+            navigator.clipboard.writeText(myCode).then(() => {
+                showToast('已複製房間代碼：' + myCode);
+            }).catch(() => {
+                showToast('代碼：' + myCode);
+            });
+        }
+
+        function switchScreen(id) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(id).classList.add('active');
+        }
+
+        function startGame(selectedMode) {
+            mode = selectedMode;
+            myScore = 0;
+            oppScore = 0;
+            combo = 0;
+            timeLeft = 60;
+            isFrozen = false;
+            isPlaying = true;
+
+            document.getElementById('myScore').textContent = '0';
+            document.getElementById('oppScore').textContent = '0';
+            document.getElementById('oppLabel').textContent = mode === 'solo' ? 'AI 機器人' : '朋友 (P2)';
+            document.getElementById('timerBox').textContent = '60';
+            document.getElementById('timerBox').classList.remove('low');
+            document.body.classList.remove('urgent');
+            updateComboUI();
+
+            switchScreen('gameScreen');
+            newOrder();
+
+            clearInterval(gameTimer);
+            gameTimer = setInterval(() => {
+                timeLeft--;
+                document.getElementById('timerBox').textContent = timeLeft;
+                if (timeLeft <= 10) {
+                    document.getElementById('timerBox').classList.add('low');
+                    document.body.classList.add('urgent');
+                    playTone(880, 'square', 0.05, 0.04);
+                }
+                if (timeLeft <= 0) endGame();
+            }, 1000);
+
+            clearInterval(aiTimer);
+            if (mode === 'solo') {
+                aiTimer = setInterval(() => {
+                    if (!isPlaying) return;
+                    if (Math.random() < 0.72) {
+                        oppScore++;
+                        document.getElementById('oppScore').textContent = oppScore;
+                    }
+                    if (Math.random() < 0.14) {
+                        receiveAttack(Math.random() < 0.5 ? 'freeze' : 'reverse');
+                    }
+                }, 3800);
+            }
+        }
+
+        function newOrder() {
+            currentOrder = {
+                base: BASES[Math.floor(Math.random() * BASES.length)],
+                topping: TOPPINGS[Math.floor(Math.random() * TOPPINGS.length)],
+                sugar: SUGARS[Math.floor(Math.random() * SUGARS.length)],
+                ice: ICES[Math.floor(Math.random() * ICES.length)]
+            };
+            resetCup(true);
+            renderOrder();
+        }
+
+        function renderOrder() {
+            const keys = ['base', 'topping', 'sugar', 'ice'];
+            const html = keys.map(k => {
+                const matched = myCup[k] === currentOrder[k];
+                return `<span class="tag ${matched ? 'done' : ''}">${currentOrder[k]}</span>`;
+            }).join('');
+            document.getElementById('orderTags').innerHTML = html;
+        }
+
+        function pick(type, val, visual) {
+            if (!isPlaying || isFrozen) return;
+            myCup[type] = val;
+            playTone(520, 'sine', 0.07, 0.08);
+
+            document.querySelectorAll(`.opt-btn[data-type="${type}"]`).forEach(btn => {
+                btn.classList.toggle('selected', btn.dataset.val === val);
+            });
+
+            if (type === 'base') {
+                const liquid = document.getElementById('liquid');
+                liquid.style.background = visual;
+                liquid.style.height = '72%';
+            }
+            if (type === 'topping') {
+                document.getElementById('toppingLayer').textContent = visual.repeat(5);
+            }
+            renderOrder();
+        }
+
+        function resetCup(silent = false) {
+            myCup = { base: null, topping: null, sugar: null, ice: null };
+            shakeCount = 0;
+            document.querySelectorAll('.opt-btn').forEach(b => b.classList.remove('selected'));
+            document.getElementById('liquid').style.height = '0%';
+            document.getElementById('toppingLayer').textContent = '';
+            document.getElementById('shakeBar').style.width = '0%';
+            document.getElementById('shakeHint').textContent = '選完 4 項配料後狂按「搖杯 / 空白鍵」！';
+            if (!silent) {
+                playTone(200, 'sawtooth', 0.12, 0.08);
+                renderOrder();
+            }
+        }
+
+        function isOrderReady() {
+            return myCup.base === currentOrder.base &&
+                   myCup.topping === currentOrder.topping &&
+                   myCup.sugar === currentOrder.sugar &&
+                   myCup.ice === currentOrder.ice;
+        }
+
+        function doShake() {
+            if (!isPlaying || isFrozen) return;
+            if (!isOrderReady()) {
+                showToast('❌ 配方不對！先確認 4 項都符合訂單！');
+                playTone(180, 'sawtooth', 0.15, 0.1);
+                return;
+            }
+            shakeCount++;
+            const cup = document.getElementById('cup');
+            cup.classList.add('shaking');
+            setTimeout(() => cup.classList.remove('shaking'), 130);
+            playTone(400 + shakeCount * 45, 'triangle', 0.06, 0.09);
+
+            const pct = Math.min(100, (shakeCount / SHAKE_TARGET) * 100);
+            document.getElementById('shakeBar').style.width = pct + '%';
+            document.getElementById('shakeHint').textContent = `用力搖！ (${shakeCount}/${SHAKE_TARGET})`;
+
+            if (shakeCount >= SHAKE_TARGET) completeCup();
+        }
+
+        function completeCup() {
+            myScore++;
+            combo = Math.min(3, combo + 1);
+            document.getElementById('myScore').textContent = myScore;
+            updateComboUI();
+            playTone(1046, 'sine', 0.18, 0.12);
+            showToast('叮！+1 杯完成 ✨');
+
+            if (mode === 'pvp' && conn && conn.open) {
+                conn.send({ type: 'score', score: myScore });
+            }
+            newOrder();
+        }
+
+        function updateComboUI() {
+            document.getElementById('comboCount').textContent = combo;
+            const btn = document.getElementById('attackBtn');
+            btn.disabled = combo < 3;
+            btn.classList.toggle('btn-yellow', combo >= 3);
+            btn.classList.toggle('btn-blue', combo < 3);
+        }
+
+        function sendAttack() {
+            if (combo < 3 || !isPlaying) return;
+            combo = 0;
+            updateComboUI();
+            const kind = Math.random() < 0.5 ? 'freeze' : 'reverse';
+            playTone(660, 'square', 0.12, 0.08);
+            showToast(kind === 'freeze' ? '🧊 已對對手施放冰塊凍結！' : '🔀 已打亂對手的按鈕順序！');
+
+            if (mode === 'pvp' && conn && conn.open) {
+                conn.send({ type: 'attack', kind });
+            } else if (mode === 'solo') {
+                oppScore = Math.max(0, oppScore - 1);
+                document.getElementById('oppScore').textContent = oppScore;
+            }
+        }
+
+        function receiveAttack(kind) {
+            if (!isPlaying) return;
+            playTone(150, 'sawtooth', 0.25, 0.12);
+            if (kind === 'freeze') {
+                isFrozen = true;
+                document.getElementById('freezeOverlay').classList.add('active');
+                setTimeout(() => {
+                    isFrozen = false;
+                    document.getElementById('freezeOverlay').classList.remove('active');
+                }, 2000);
+            } else {
+                const box = document.getElementById('controlsBox');
+                box.classList.add('reversed');
+                box.querySelectorAll('.opt-grid').forEach(grid => {
+                    const btns = Array.from(grid.children);
+                    btns.sort(() => Math.random() - 0.5);
+                    btns.forEach(b => grid.appendChild(b));
+                });
+                setTimeout(() => box.classList.remove('reversed'), 3500);
+            }
+        }
+
+        function endGame() {
+            isPlaying = false;
+            clearInterval(gameTimer);
+            clearInterval(aiTimer);
+            document.body.classList.remove('urgent');
+
+            document.getElementById('finalMyScore').textContent = myScore;
+            document.getElementById('finalOppScore').textContent = oppScore;
+
+            const title = document.getElementById('resultTitle');
+            if (myScore > oppScore) title.textContent = '🏆 你贏了！搖飲之神！';
+            else if (myScore < oppScore) title.textContent = '😭 惜敗！再搖一局！';
+            else title.textContent = '🤝 勢均力敵！平手！';
+
+            switchScreen('resultScreen');
+        }
+
+        function returnToLobby() {
+            switchScreen('lobbyScreen');
+        }
+
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            el.textContent = msg;
+            el.classList.add('show');
+            clearTimeout(el._t);
+            el._t = setTimeout(() => el.classList.remove('show'), 1400);
+        }
+
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' && isPlaying) {
+                e.preventDefault();
+                doShake();
+            }
+        });
+
+        initPeer();
+    </script>
+</body>
+</html>
+
 --bg-start: #ffe4ec;
 --bg-end: #fff3f7;
 --card: #fffafd;
